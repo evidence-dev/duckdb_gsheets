@@ -4,6 +4,14 @@ PROJ_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 EXT_NAME=gsheets
 EXT_CONFIG=${PROJ_DIR}extension_config.cmake
 
+# Stamp builds with the DuckDB release version when the duckdb submodule is
+# checked out at a release tag. Without it, DuckDB versions the build as
+# vX.Y.0-devN and release DuckDB binaries refuse to load the extension.
+# An explicit OVERRIDE_GIT_DESCRIBE (env or command line) still wins.
+ifeq ($(origin OVERRIDE_GIT_DESCRIBE),undefined)
+OVERRIDE_GIT_DESCRIBE := $(shell git -C $(PROJ_DIR)duckdb describe --tags --exact-match 2>/dev/null)
+endif
+
 # Include the Makefile from extension-ci-tools
 include extension-ci-tools/makefiles/duckdb_extension.Makefile
 
