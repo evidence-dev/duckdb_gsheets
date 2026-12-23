@@ -1,6 +1,8 @@
 #include "duckdb/common/exception.hpp"
 
 #define CPPHTTPLIB_OPENSSL_SUPPORT
+// Keep using the OpenSSL default certificates, the macOS keychain requires linking additional frameworks
+#define CPPHTTPLIB_DISABLE_MACOSX_AUTOMATIC_ROOT_CERTIFICATES
 #include "httplib.hpp"
 
 #include "sheets/transport/httplib_client.hpp"

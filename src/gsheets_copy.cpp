@@ -25,10 +25,15 @@ GSheetCopyFunction::GSheetCopyFunction() : CopyFunction("gsheet") {
 	copy_to_initialize_global = GSheetWriteInitializeGlobal;
 	copy_to_initialize_local = GSheetWriteInitializeLocal;
 	copy_to_sink = GSheetWriteSink;
+	// Required by DuckDB, but there is nothing left to do as the sink writes directly to the sheet
+	copy_to_combine = [](ExecutionContext &, FunctionData &, GlobalFunctionData &, LocalFunctionData &) {
+	};
+	copy_to_finalize = [](ClientContext &, FunctionData &, GlobalFunctionData &) {
+	};
 }
 
 unique_ptr<FunctionData> GSheetCopyFunction::GSheetWriteBind(ClientContext &context, CopyFunctionBindInput &input,
-                                                             const vector<string> &names,
+                                                             const vector<Identifier> &names,
                                                              const vector<LogicalType> &sql_types) {
 
 	string file_path = input.info.file_path;
@@ -47,8 +52,8 @@ unique_ptr<FunctionData> GSheetCopyFunction::GSheetWriteBind(ClientContext &cont
 		throw BinderException("Must provide sheet name");
 	}
 
-	return make_uniq<GSheetWriteBindData>(file_path, sql_types, names, sheet, range, overwrite_sheet, overwrite_range,
-	                                      create_if_not_exists, header);
+	return make_uniq<GSheetWriteBindData>(file_path, sql_types, IdentifiersToStrings(names), sheet, range,
+	                                      overwrite_sheet, overwrite_range, create_if_not_exists, header);
 }
 
 unique_ptr<GlobalFunctionData> GSheetCopyFunction::GSheetWriteInitializeGlobal(ClientContext &context,
