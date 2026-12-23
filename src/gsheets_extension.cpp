@@ -7,7 +7,9 @@
 // DuckDB
 #include "duckdb/parser/expression/constant_expression.hpp"
 #include "duckdb/parser/expression/function_expression.hpp"
+#include "duckdb/parser/statement/copy_statement.hpp"
 #include "duckdb/parser/tableref/table_function_ref.hpp"
+#include "duckdb/planner/binder.hpp"
 
 // GSheets extension
 #include "gsheets_extension.hpp"
@@ -45,6 +47,14 @@ unique_ptr<TableRef> ReadSheetReplacement(ClientContext &context, ReplacementSca
 	return std::move(table_function);
 }
 
+// DuckDB 2.0.0 fails to COPY TO any URL that httpfs handles (fixed in 2.0.1), so strip the scheme before binding
+static BoundStatement PlanGSheetCopy(Binder &binder, CopyStatement &stmt) {
+	auto &path = stmt.info->file_path;
+	path = StringUtil::Replace(StringUtil::Replace(path, "https://", ""), "http://", "");
+	stmt.info->format = "gsheet_write";
+	return binder.Bind(stmt);
+}
+
 static void LoadInternal(ExtensionLoader &loader) {
 	// Initialize OpenSSL
 	SSL_library_init();
@@ -61,9 +71,12 @@ static void LoadInternal(ExtensionLoader &loader) {
 	});
 
 	GSheetCopyFunction gsheet_copy_function;
+	CopyFunction gsheet_plan_function("gsheet");
+	gsheet_plan_function.plan = PlanGSheetCopy;
 
 	loader.RegisterFunction(read_gsheet_function);
 	loader.RegisterFunction(gsheet_copy_function);
+	loader.RegisterFunction(gsheet_plan_function);
 	CreateGsheetSecretFunctions::Register(loader);
 	auto &config = DBConfig::GetConfig(loader.GetDatabaseInstance());
 

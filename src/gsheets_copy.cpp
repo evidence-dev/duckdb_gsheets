@@ -20,7 +20,7 @@
 
 namespace duckdb {
 
-GSheetCopyFunction::GSheetCopyFunction() : CopyFunction("gsheet") {
+GSheetCopyFunction::GSheetCopyFunction() : CopyFunction("gsheet_write") {
 	copy_to_bind = GSheetWriteBind;
 	copy_to_initialize_global = GSheetWriteInitializeGlobal;
 	copy_to_initialize_local = GSheetWriteInitializeLocal;
